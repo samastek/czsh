@@ -116,10 +116,10 @@ class StartupTests(unittest.TestCase):
             "HOMEBREW_REPOSITORY": str(prefix / "Homebrew"),
         })
         self.assertEqual(self.shell(
-            'print -r -- "$PATH"\nprint -rl -- $fpath\n'
+            'print -r -- "$PATH"\nprint -rl -- "${fpath[@]}"\n'
         ).count(str(prefix / "sbin")), 1)
         self.assertIn(str(prefix / "share/zsh/site-functions"), self.shell(
-            'print -rl -- $fpath'
+            'print -rl -- "${fpath[@]}"'
         ))
         self.assertEqual(self.shell("czsh scan >/dev/null; print $?"), "1")
 
@@ -151,6 +151,32 @@ class StartupTests(unittest.TestCase):
         binary.write_text(binary.read_text().replace('"ready"', '"updated"'))
         os.utime(binary, (1000000000, 1000000000))
         self.assertEqual(self.shell('print -r -- "$DIRECTORY_HOOK"'), "updated")
+
+    def test_every_shell_splits_words_until_uninstalled(self):
+        def installer(function):
+            subprocess.run(["bash", "-c", 'source "$1/utils.sh"; '
+                            'source "$1/features/lib/common.sh"; "$2"',
+                            "bash", str(REPO_ROOT), function],
+                           env=self.env, check=True, capture_output=True, text=True)
+
+        def count(*args):
+            return subprocess.run(["zsh", *args], env=self.env, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+
+        code = 'list="a b c"; set -- $list; print $#'
+        script = str(self.write("count.zsh", code + "\n"))
+        zshenv = self.write(".zshenv", "export KEPT=yes")  # no final newline
+        self.assertEqual(count("-c", code), "1")
+        installer("enable_word_splitting")
+        installer("enable_word_splitting")
+        self.assertEqual(zshenv.read_text().count("SH_WORD_SPLIT"), 1)
+        self.assertEqual(count("-c", code), "3")
+        self.assertEqual(count("-c", "print $KEPT"), "yes")
+        self.assertEqual(count(script), "3")
+        self.assertEqual(count("-ic", code), "3")
+        installer("disable_word_splitting")
+        self.assertEqual(zshenv.read_text(), "export KEPT=yes\n")
+        self.assertEqual(count("-c", code), "1")
 
     def test_symlinked_personal_override_is_loaded(self):
         target = self.write("personal.zsh", 'export PERSONAL_OVERRIDE=loaded\n')
@@ -255,8 +281,8 @@ class StartupTests(unittest.TestCase):
             self.assertIn("✘ 7".encode(), output)
         finally:
             os.kill(pid, signal.SIGKILL)
+            os.close(master)  # macOS blocks the exit until the terminal is closed
             os.waitpid(pid, 0)
-            os.close(master)
 
     def test_failed_generation_is_retried_without_partial_cache(self):
         self.install_generator()

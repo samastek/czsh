@@ -472,6 +472,32 @@ migrate_zshrc_without_ohmyzsh() {
 	logInfo "Removed the Oh My Zsh loader from ~/.zshrc"
 }
 
+# ~/.zshenv is the only file every zsh reads: terminals, `zsh -c`, and scripts.
+enable_word_splitting() {
+	local zshenv="$HOME/.zshenv"
+
+	if grep -qF '# czsh:word-split' "$zshenv" 2>/dev/null; then
+		return 0
+	fi
+	# The leading newline protects a last line that has no line ending.
+	cat >>"$zshenv" <<'EOF'
+
+setopt SH_WORD_SPLIT # czsh:word-split
+EOF
+	logSuccess "Enabled Bash-style word splitting in ~/.zshenv"
+}
+
+disable_word_splitting() {
+	local zshenv="$HOME/.zshenv"
+	local kept=""
+
+	grep -qF '# czsh:word-split' "$zshenv" 2>/dev/null || return 0
+	kept="$(sed '/# czsh:word-split$/d' "$zshenv")" || return 1
+	# Write in place so a symlinked ~/.zshenv stays a symlink.
+	printf '%s\n' "$kept" >"$zshenv"
+	logSuccess "Removed the word splitting setting from ~/.zshenv"
+}
+
 copy_base_configuration_files() {
 	local helper=""
 
@@ -486,6 +512,7 @@ copy_base_configuration_files() {
 	fi
 	cp -f "$SCRIPT_DIR/czshrc.zsh" "$CZSH_HOME/czshrc.zsh"
 	sync_runtime_features
+	enable_word_splitting
 	for helper in "$SCRIPT_DIR"/bin/*; do
 		[[ -f "$helper" ]] || continue
 		install_binary "$helper" "$CZSH_BIN_DIR/$(basename "$helper")"
@@ -538,6 +565,8 @@ uninstall_czsh() {
 		rm -f "$HOME/.zshrc"
 		logSuccess "Removed the managed ~/.zshrc loader"
 	fi
+
+	disable_word_splitting
 
 	if [[ ! -r "$CZSH_STATE_DIR/zshrc.backup" ]]; then
 		latest_zshrc_backup="$(find "$HOME" -maxdepth 1 -type f -name '.zshrc-backup-*' -print 2>/dev/null | sort -r | head -n 1)"

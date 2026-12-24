@@ -22,7 +22,7 @@ mkdir -p \
 
 cp "$repo_root/.zshrc" "$smoke_home/.zshrc"
 # CZSH runs compinit itself after configuring the managed plugin paths.
-printf '%s\n' 'skip_global_compinit=1' > "$smoke_home/.zshenv"
+printf '%s\n' 'skip_global_compinit=1' 'setopt SH_WORD_SPLIT' > "$smoke_home/.zshenv"
 cp "$repo_root/czshrc.zsh" "$smoke_home/.config/czsh/czshrc.zsh"
 cp "$repo_root"/features/runtime/*.zsh "$smoke_home/.config/czsh/features/runtime/"
 cp "$repo_root"/features/post/*.zsh "$smoke_home/.config/czsh/features/post/"

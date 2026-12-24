@@ -2,7 +2,7 @@ path=(
     "$HOME/.config/czsh/bin"
     "$HOME/.local/bin"
     "$HOME/.config/czsh/fzf/bin"
-    $path
+    "${(@)path:#}"
 )
 typeset -U path
 export PATH

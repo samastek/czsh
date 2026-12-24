@@ -515,6 +515,7 @@ The main managed layout is:
 ```text
 ~/.zshrc                              Main loader installed by CZSH
 ~/.zshrc-backup-*                     Timestamped pre-install backups
+~/.zshenv                             Gains one line for word splitting (see below)
 ~/.tmux.conf                          Link to the managed tmux configuration
 ~/.config/tmux/tmux.conf              Second managed tmux link
 ~/.vim/plugin/czsh-tmux-navigator.vim Vim navigator bridge link
@@ -542,6 +543,10 @@ At startup, files are loaded in this order:
 1. `~/.config/czsh/features/runtime/*.zsh`
 2. `~/.config/czsh/zshrc/*`
 3. `~/.config/czsh/features/post/*.zsh`, starting with the core and plugins
+
+The installer also adds one line to `~/.zshenv`. It makes every Zsh
+shell and script split unquoted variables into words, as Bash does, so quote
+variables that may contain spaces. `--uninstall` removes the line.
 
 ## Updating
 

@@ -20,7 +20,7 @@ _czsh_tool_path() {
     if [[ ${3:-prepend} == append ]]; then
         path+=("$tool_dir")
     else
-        path=("$tool_dir" $path)
+        path=("$tool_dir" "${(@)path:#}")
     fi
     typeset -gU path
     export PATH
@@ -44,13 +44,13 @@ _czsh_init_homebrew() {
     if [[ ${_czsh_report:-false} != true && "$brew_dir" == "${HOMEBREW_PREFIX:-}/bin" &&
           -n ${HOMEBREW_CELLAR:-} && -n ${HOMEBREW_REPOSITORY:-} ]]; then
         if (( ! ${path[(Ie)$brew_dir]} || ! ${path[(Ie)${HOMEBREW_PREFIX}/sbin]} )); then
-            path=("$brew_dir" "$HOMEBREW_PREFIX/sbin" $path)
+            path=("$brew_dir" "$HOMEBREW_PREFIX/sbin" "${(@)path:#}")
             typeset -gU path
             export PATH
         fi
         brew_completions="$HOMEBREW_PREFIX/share/zsh/site-functions"
         if [[ -d "$brew_completions" ]] && (( ! ${fpath[(Ie)$brew_completions]} )); then
-            fpath=("$brew_completions" $fpath)
+            fpath=("$brew_completions" "${(@)fpath:#}")
         fi
         typeset -g _CZSH_HOMEBREW_BIN="$brew_bin"
         return 0
@@ -251,7 +251,7 @@ _czsh_init_tools() {
     local pnpm_dir="" candidate=""
 
     if [[ -d "$HOME/.local/bin" ]]; then
-        path=("$HOME/.local/bin" $path)
+        path=("$HOME/.local/bin" "${(@)path:#}")
     fi
     _czsh_init_homebrew
     _czsh_tool_path Cargo "${CARGO_HOME:-$HOME/.cargo}/bin" || true

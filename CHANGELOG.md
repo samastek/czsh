@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with vi keys; mouse selections copy to the system clipboard and leave scroll
   mode, unless you scrolled back, where they keep the scroll position.
 - `extract` (alias `x`) unpacks common archive formats.
+- Every Zsh shell and script splits unquoted variables into words like Bash,
+  through one line in `~/.zshenv`.
 
 ### Changed
 
